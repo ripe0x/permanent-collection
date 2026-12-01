@@ -74,7 +74,17 @@ const megaRipReadAbi = [
     {type: 'function', name: 'estimatedPullsRemaining', stateMutability: 'view', inputs: [], outputs: [{type: 'uint256'}]},
     {type: 'function', name: 'pullsDone', stateMutability: 'view', inputs: [], outputs: [{type: 'uint256'}]},
     {type: 'function', name: 'FWA', stateMutability: 'view', inputs: [], outputs: [{type: 'address'}]},
+    {type: 'function', name: 'FWA_REWARDS', stateMutability: 'view', inputs: [], outputs: [{type: 'address'}]},
     {type: 'function', name: 'acquisitionAt', stateMutability: 'view', inputs: [{name: 'index', type: 'uint256'}], outputs: [acquisitionTuple]},
+] as const;
+
+// FWARewards reads that gate the epoch claim: the running epoch, whether the pool (as purchaser) has
+// acquisitions in an epoch, and whether it already claimed it. `purchaserClaimed` lets the evaluator
+// skip a claimed epoch instead of learning it from an `AlreadyClaimed` revert.
+const fwaRewardsAbi = [
+    {type: 'function', name: 'currentEpoch', stateMutability: 'view', inputs: [], outputs: [{type: 'uint64'}]},
+    {type: 'function', name: 'userAcquisitionsInEpoch', stateMutability: 'view', inputs: [{name: 'epoch', type: 'uint256'}, {name: 'who', type: 'address'}], outputs: [{type: 'uint256'}]},
+    {type: 'function', name: 'purchaserClaimed', stateMutability: 'view', inputs: [{name: 'epoch', type: 'uint256'}, {name: 'purchaser', type: 'address'}], outputs: [{type: 'bool'}]},
 ] as const;
 
 // FWA's address-level refund credit owed to a holder. Gates `sync`: the only value that lands after
@@ -99,7 +109,15 @@ export const megaRipKeeperAbi = [
     {type: 'function', name: 'finalize', stateMutability: 'nonpayable', inputs: [], outputs: []},
     {type: 'function', name: 'sync', stateMutability: 'nonpayable', inputs: [], outputs: []},
     {type: 'function', name: 'releaseStale', stateMutability: 'nonpayable', inputs: [{name: 'idx', type: 'uint256'}], outputs: []},
+    {type: 'function', name: 'claimEpochs', stateMutability: 'nonpayable', inputs: [{name: 'epochs', type: 'uint256[]'}], outputs: []},
 ] as const;
+
+// How far back to scan for unclaimed reward epochs, and how long after lock to keep scanning. The round
+// pulls inside one or two daily epochs; each becomes claimable only once it closes (~a day later). A
+// 7-epoch window covers a round that straddles a boundary with room to spare, and scanning stops a week
+// after lock so a long-finalized round stops costing reads forever.
+const EPOCH_LOOKBACK = 7n;
+const CLAIM_SCAN_WINDOW = 10n * 24n * 60n * 60n; // 10 days after lock
 
 /**
  * Evaluate MegaRip's due cranks. Reads the top-level state in one batch; enumerates the acquisition
@@ -264,6 +282,51 @@ export async function evaluateMegaRipTargets(
                 actionable: true,
                 reason: `FWA refund credit ${credit} wei pending`,
                 reward: false,
+            });
+        }
+    }
+
+    // claimEpochs — pull the pool's $FWA purchaser rewards in once their daily epoch closes. Reward-free
+    // and unbountied, so no searcher does it; this is the only automated driver, and the finalized-state
+    // $FWA claim shows nothing until it runs. An epoch is claimable once it has closed (below
+    // currentEpoch), the pool has acquisitions in it, and it has not already been claimed — the last read
+    // straight off FWARewards' `purchaserClaimed`, so a claimed epoch is skipped without an
+    // AlreadyClaimed revert. Scan a small recent window, bounded to a period after lock so a
+    // long-finalized round stops costing reads.
+    if (state >= State.Pulling && pullsDone > 0n && now < lockedAt + CLAIM_SCAN_WINDOW) {
+        const rewards = await read<Address>('FWA_REWARDS');
+        const currentEpoch = (await rpc.readContract({
+            address: rewards,
+            abi: fwaRewardsAbi,
+            functionName: 'currentEpoch',
+        })) as bigint;
+        const start = currentEpoch > EPOCH_LOOKBACK ? currentEpoch - EPOCH_LOOKBACK : 0n;
+        const candidates: bigint[] = [];
+        for (let e = start; e < currentEpoch; e++) candidates.push(e);
+
+        const claimable: bigint[] = [];
+        await Promise.all(
+            candidates.map(async (e) => {
+                const [acqs, claimed] = await Promise.all([
+                    rpc.readContract({address: rewards, abi: fwaRewardsAbi, functionName: 'userAcquisitionsInEpoch', args: [e, address]}) as Promise<bigint>,
+                    rpc.readContract({address: rewards, abi: fwaRewardsAbi, functionName: 'purchaserClaimed', args: [e, address]}) as Promise<boolean>,
+                ]);
+                if (acqs > 0n && !claimed) claimable.push(e);
+            }),
+        );
+
+        if (claimable.length > 0) {
+            claimable.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+            targets.push({
+                ...base,
+                key: 'megaRip.claimEpochs',
+                functionName: 'claimEpochs',
+                args: claimable.map((e) => e.toString()),
+                argsAreOneArray: true,
+                label: `MegaRip: claim ${claimable.length} reward epoch(s)`,
+                actionable: true,
+                reward: false,
+                reason: `epoch(s) ${claimable.join(', ')} closed and unclaimed`,
             });
         }
     }

@@ -96,9 +96,14 @@ export function Header() {
                         <Link href="/auction" className="nav-link">
                             Auctions
                         </Link>
-                        <Link href="/homage" className="nav-link">
+                        <a
+                            href="https://pnd.fyi/collections/0xd938fF57d2c7111880A4ea5c8e6A92796C72a76e"
+                            className="nav-link"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
                             Homage
-                        </Link>
+                        </a>
                         <Link href="/about" className="nav-link">
                             About
                         </Link>
@@ -143,9 +148,15 @@ export function Header() {
                     <Link href="/auction" className="mobile-nav-link" onClick={onLinkClick}>
                         Auctions
                     </Link>
-                    <Link href="/homage" className="mobile-nav-link" onClick={onLinkClick}>
+                    <a
+                        href="https://pnd.fyi/collections/0xd938fF57d2c7111880A4ea5c8e6A92796C72a76e"
+                        className="mobile-nav-link"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={onLinkClick}
+                    >
                         Homage
-                    </Link>
+                    </a>
                     <Link href="/about" className="mobile-nav-link" onClick={onLinkClick}>
                         About
                     </Link>

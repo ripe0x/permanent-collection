@@ -23,6 +23,15 @@ import {abi as ReturnAuctionModuleAbi} from '../abis/ReturnAuctionModule';
 import {groupPullKeeperAbi} from './grouppull';
 import {groupPullStandingOrderKeeperAbi} from './grouporders';
 import {megaRipKeeperAbi, fwaCrankAbi} from './megarip';
+import {
+    megaRip2RoundKeeperAbi,
+    megaRip2FactoryKeeperAbi,
+    megaRip2VaultKeeperAbi,
+    megaRip2BuyerKeeperAbi,
+    megaRip2SharedPrizeKeeperAbi,
+    megaRip2BuyReserveKeeperAbi,
+    megaRip2PrizeDistributorKeeperAbi,
+} from './megarip2';
 import {pullPoolKeeperAbi} from './pullpool';
 import {pullStandingOrderKeeperAbi} from './pullorders';
 
@@ -121,6 +130,20 @@ export const KEEPER_ABIS = {
     megaRip: megaRipKeeperAbi,
     // FWA's reveal crank (processAcquisitions), driven by the MegaRip evaluator when pulls are waiting.
     fwa: fwaCrankAbi,
+    // MegaRip V1.1 ("megarip2") round cranks (see ./megarip2.ts). One address per round.
+    megaRip2Round: megaRip2RoundKeeperAbi,
+    // MegaRip V1.1 factory: deployNextRound.
+    megaRip2Factory: megaRip2FactoryKeeperAbi,
+    // MegaRip V1.1 reserve vault: ingest.
+    megaRip2Vault: megaRip2VaultKeeperAbi,
+    // MegaRip V1.1 activity outbox: terminal finalize + durable credit retry.
+    megaRip2Buyer: megaRip2BuyerKeeperAbi,
+    // Weekly cross-Game checkpoint.
+    megaRip2SharedPrize: megaRip2SharedPrizeKeeperAbi,
+    // Fail-closed ETH -> FWA reserve conversion; its operator floor is enforced on-chain.
+    megaRip2BuyReserve: megaRip2BuyReserveKeeperAbi,
+    // MegaRip's per-award player draw queue.
+    megaRip2PrizeDistributor: megaRip2PrizeDistributorKeeperAbi,
 } as const;
 
 export type KeeperContract = keyof typeof KEEPER_ABIS;
@@ -138,6 +161,12 @@ export interface KeeperTarget {
     /** True when `args` are the elements of ONE array parameter rather than one
      *  argument each, as in claimFees(uint256[]). Senders wrap accordingly. */
     argsAreOneArray?: boolean;
+    /** Set when the call takes leading scalar args followed by ONE trailing array parameter, as in
+     *  `pullAutoRoll(address prevRound, address[] accounts)` or `ingest(address fromRound, uint256[]
+     *  epochs)`. The value is the index at which `args` splits: everything before it is passed as
+     *  individual scalar arguments, everything from it on is grouped into the final array param.
+     *  Mutually exclusive with `argsAreOneArray`. Senders build the call via `buildKeeperArgs`. */
+    argsArrayFrom?: number;
     label: string;
     /** True when the call has something to do right now (off cooldown, buffer
      *  non-empty, auction ended, …). A non-actionable target still renders. */
@@ -148,6 +177,28 @@ export interface KeeperTarget {
      *  calls are the ones we most want to run ourselves — no third party is
      *  paid to. */
     reward: boolean;
+}
+
+/** Widen one decimal-string arg back to what viem's `writeContract`/`simulateContract` expect: a hex
+ *  address string is passed through as-is, everything else is `BigInt()`'d (viem accepts bigint for
+ *  every numeric ABI width). Decimal args never collide with the address pattern (they never start
+ *  with `0x`), so this is safe for every existing all-numeric evaluator unchanged. */
+function coerceKeeperArg(a: string): bigint | Address {
+    return /^0x[0-9a-fA-F]{40}$/.test(a) ? (a as Address) : BigInt(a);
+}
+
+/** Build the positional args array `simulateContract`/`estimateContractGas`/`writeContract` take for
+ *  one `KeeperTarget`, honoring `argsAreOneArray` (one array param) and `argsArrayFrom` (leading
+ *  scalars then one trailing array param — `pullAutoRoll`, `ingest`). The single place every sender
+ *  builds a call from, so a new arg shape is added once here rather than reimplemented per call site. */
+export function buildKeeperArgs(t: KeeperTarget): unknown[] {
+    if (t.argsAreOneArray) return [t.args.map(coerceKeeperArg)];
+    if (t.argsArrayFrom !== undefined) {
+        const scalars = t.args.slice(0, t.argsArrayFrom).map(coerceKeeperArg);
+        const arr = t.args.slice(t.argsArrayFrom).map(coerceKeeperArg);
+        return [...scalars, arr];
+    }
+    return t.args.map(coerceKeeperArg);
 }
 
 /** Addresses the evaluator needs. A superset of the dashboard's config and the
