@@ -1,0 +1,783 @@
+{
+  "source_paths": [
+    "contracts/src",
+    "contracts/foundry.toml",
+    "contracts/remappings.txt",
+    "contracts/deployments.mainnet.json",
+    "contracts/lib/artcoins",
+    "contracts/lib/forge-std"
+  ],
+  "evidence_paths": [
+    "contracts/test/economic",
+    "contracts/test/utils/FlowBreakdown.sol",
+    "scripts/asset_flow_kit.py",
+    "scripts/asset_gate.py",
+    "scripts/asset_live.py",
+    "scripts/run-pc-economic-fork.py",
+    "OWNER-REQUIREMENTS.md",
+    "asset-flow-live.json",
+    "asset-flow.json"
+  ],
+  "scorecard_dir": "contracts/asset-flow-receipts",
+  "required_regimes": [
+    "quiet",
+    "canonical_trade",
+    "lp_paired",
+    "maximum",
+    "max_then_idle",
+    "zero_demand",
+    "public_listing",
+    "threshold_tracking",
+    "large_win",
+    "contribution",
+    "burn_step",
+    "silent_settlement",
+    "gas_spike",
+    "paused_dependency",
+    "title",
+    "wind_down",
+    "seller_withdrawals",
+    "keeper_operations"
+  ],
+  "drift_threshold_bps": 0,
+  "drift_groups": [
+    [
+      "quiet",
+      "gas_spike"
+    ]
+  ],
+  "test_command": "python3 scripts/run-pc-economic-fork.py",
+  "live_config_sha256": "b151d5da07c3f12eb1f3b36380663d5853ad89439c7186356365bf48cd48484b",
+  "outcomes": [
+    {
+      "id": "O1-skim",
+      "text": "Baseline canonical ETH skim in units of 1/100,000",
+      "metric": "facts.baseline_skim_milli_bps",
+      "min": 6000,
+      "max": 6000,
+      "regimes": [
+        "quiet",
+        "gas_spike"
+      ]
+    },
+    {
+      "id": "O1-share",
+      "text": "Share of baseline skim to the live bid adapter in bps",
+      "metric": "facts.bid_share_bps",
+      "min": 8333,
+      "max": 8333,
+      "regimes": [
+        "quiet",
+        "gas_spike"
+      ]
+    },
+    {
+      "id": "O1-referral",
+      "text": "Normal referral cap in units of 1/100,000 of attribution volume",
+      "metric": "facts.referral_cap_milli_bps",
+      "min": 250,
+      "max": 250,
+      "regimes": [
+        "quiet",
+        "gas_spike"
+      ]
+    },
+    {
+      "id": "O1-max-referral",
+      "text": "Maximum referral cap in units of 1/100,000 of attribution volume",
+      "metric": "facts.maximum_referral_cap_milli_bps",
+      "min": 1000,
+      "max": 1000,
+      "regimes": [
+        "maximum"
+      ]
+    },
+    {
+      "id": "O1-trade-bid",
+      "text": "Adapter receipts on the 1 ETH attributed canonical trade",
+      "metric": "facts.trade_bid_wei",
+      "min": 49998000000000000,
+      "max": 49998000000000000,
+      "regimes": [
+        "canonical_trade"
+      ]
+    },
+    {
+      "id": "O1-trade-protocol",
+      "text": "Protocol escrow credit on the 1 ETH attributed canonical trade",
+      "metric": "facts.trade_protocol_wei",
+      "min": 7502000000000000,
+      "max": 7502000000000000,
+      "regimes": [
+        "canonical_trade"
+      ]
+    },
+    {
+      "id": "O1-trade-referral",
+      "text": "Named referrer credit on the 1 ETH attributed canonical trade",
+      "metric": "facts.trade_referral_wei",
+      "min": 2500000000000000,
+      "max": 2500000000000000,
+      "regimes": [
+        "canonical_trade"
+      ]
+    },
+    {
+      "id": "O2-treasury-bps",
+      "text": "Treasury share of controller receipts in bps",
+      "metric": "facts.controller_treasury_bps",
+      "min": 8667,
+      "max": 8667,
+      "regimes": [
+        "paused_dependency"
+      ]
+    },
+    {
+      "id": "O2-layer-bps",
+      "text": "LAYER router share of controller receipts in bps",
+      "metric": "facts.controller_burn_bps",
+      "min": 1333,
+      "max": 1333,
+      "regimes": [
+        "paused_dependency"
+      ]
+    },
+    {
+      "id": "O2-paused",
+      "text": "Treasury pass-through while paused",
+      "metric": "facts.paused_treasury_forwarded_while_paused_wei",
+      "min": 0,
+      "max": 0,
+      "regimes": [
+        "paused_dependency"
+      ]
+    },
+    {
+      "id": "O2-release",
+      "text": "Treasury release after recovery per 1 ETH of new controller revenue",
+      "metric": "facts.paused_treasury_released_wei",
+      "min": 866700000000000000,
+      "max": 866700000000000000,
+      "regimes": [
+        "paused_dependency"
+      ]
+    },
+    {
+      "id": "O2-direct",
+      "text": "New direct ETH paid to the beneficiary per 1 ETH of controller revenue",
+      "metric": "facts.treasury_direct_paid_wei",
+      "min": 650025000000000000,
+      "max": 650025000000000000,
+      "regimes": [
+        "paused_dependency"
+      ]
+    },
+    {
+      "id": "O2-conversion-principal",
+      "text": "New ETH principal paid to the swapper per 1 ETH of controller revenue",
+      "metric": "facts.treasury_swap_principal_wei",
+      "min": 216675000000000000,
+      "max": 216675000000000000,
+      "regimes": [
+        "paused_dependency"
+      ]
+    },
+    {
+      "id": "O2-layer",
+      "text": "New ETH paid to LAYER router per 1 ETH of controller revenue",
+      "metric": "facts.treasury_layer_funded_wei",
+      "min": 133300000000000000,
+      "max": 133300000000000000,
+      "regimes": [
+        "paused_dependency"
+      ]
+    },
+    {
+      "id": "O2-no-distributor-fee",
+      "text": "Treasury distributor fee on the sampled distribution",
+      "metric": "facts.treasury_operator_distribution_fee_wei",
+      "min": 0,
+      "max": 0,
+      "regimes": [
+        "paused_dependency"
+      ]
+    },
+    {
+      "id": "O3-sweep",
+      "text": "Operating gross sweep cap in wei",
+      "metric": "facts.adapter_max_sweep_wei",
+      "min": 2000000000000000000,
+      "max": 2000000000000000000,
+      "regimes": [
+        "quiet",
+        "gas_spike"
+      ]
+    },
+    {
+      "id": "O3-delay",
+      "text": "Operating minimum sweep cooldown in blocks",
+      "metric": "facts.adapter_min_blocks",
+      "min": 150,
+      "max": 150,
+      "regimes": [
+        "quiet",
+        "gas_spike"
+      ]
+    },
+    {
+      "id": "O3-sweep-reward",
+      "text": "Keeper payment on a full 2 ETH sweep",
+      "metric": "facts.keeper_reward_wei",
+      "min": 10000000000000000,
+      "max": 10000000000000000,
+      "regimes": [
+        "quiet",
+        "gas_spike"
+      ]
+    },
+    {
+      "id": "O3-max-sweep",
+      "text": "Gross sweep cap at maximum configured amount",
+      "metric": "facts.maximum_sweep_wei",
+      "min": 5000000000000000000,
+      "max": 5000000000000000000,
+      "regimes": [
+        "maximum"
+      ]
+    },
+    {
+      "id": "O3-max-delay",
+      "text": "Sweep cooldown at maximum configured delay",
+      "metric": "facts.maximum_delay_blocks",
+      "min": 7200,
+      "max": 7200,
+      "regimes": [
+        "maximum"
+      ]
+    },
+    {
+      "id": "O3-idle",
+      "text": "Buffered ETH forwarded when a caller resumes after idle",
+      "metric": "facts.idle_resumed_wei",
+      "min": 3000000000000000000,
+      "max": 3000000000000000000,
+      "regimes": [
+        "max_then_idle"
+      ]
+    },
+    {
+      "id": "O3-threshold",
+      "text": "Absolute deviation after sync from 75% of latest qualifying exclusive clearing price, capped at 100 ETH",
+      "metric": "facts.activation_threshold_error_wei",
+      "min": 0,
+      "max": 0,
+      "regimes": [
+        "threshold_tracking"
+      ]
+    },
+    {
+      "id": "O4-finder-bps",
+      "text": "Maximum finder share of pre-acquisition bid in bps",
+      "metric": "facts.finder_cap_bps",
+      "min": 50,
+      "max": 50,
+      "regimes": [
+        "quiet",
+        "gas_spike"
+      ]
+    },
+    {
+      "id": "O4-finder-cap",
+      "text": "Absolute public finder fee cap in wei",
+      "metric": "facts.finder_cap_wei",
+      "min": 10000000000000000,
+      "max": 10000000000000000,
+      "regimes": [
+        "quiet",
+        "gas_spike"
+      ]
+    },
+    {
+      "id": "O4-min-bid",
+      "text": "Minimum bid to accept a public listing in wei",
+      "metric": "facts.public_listing_min_bid_wei",
+      "min": 500000000000000000,
+      "max": 500000000000000000,
+      "regimes": [
+        "quiet",
+        "gas_spike"
+      ]
+    },
+    {
+      "id": "O4-public",
+      "text": "Seller payment at the current 25 ETH price after a 20 ETH quote and rejection at 30 ETH",
+      "metric": "facts.public_listing_paid_wei",
+      "min": 25000000000000000000,
+      "max": 25000000000000000000,
+      "regimes": [
+        "public_listing"
+      ]
+    },
+    {
+      "id": "O4-public-finder",
+      "text": "Finder payment on the public acquisition from a 30 ETH live bid",
+      "metric": "facts.public_listing_finder_paid_wei",
+      "min": 10000000000000000,
+      "max": 10000000000000000,
+      "regimes": [
+        "public_listing"
+      ]
+    },
+    {
+      "id": "O4-public-remaining",
+      "text": "Patron balance after the 25 ETH public acquisition and finder fee",
+      "metric": "facts.public_listing_remaining_wei",
+      "min": 4990000000000000000,
+      "max": 4990000000000000000,
+      "regimes": [
+        "public_listing"
+      ]
+    },
+    {
+      "id": "O4-one-acquisition",
+      "text": "Recorded acquisitions in the public-price scenario",
+      "metric": "facts.public_listing_acquisitions",
+      "min": 1,
+      "max": 1,
+      "regimes": [
+        "public_listing"
+      ]
+    },
+    {
+      "id": "O4-current-sellers",
+      "text": "Currently allowlisted sellers lacking a demonstrated market withdrawal",
+      "metric": "facts.allowlisted_sellers_without_realized_withdrawal",
+      "min": 0,
+      "max": 0,
+      "regimes": [
+        "seller_withdrawals"
+      ]
+    },
+    {
+      "id": "O5-punk",
+      "text": "Punk delivered to the recorded winner on settlement",
+      "metric": "facts.winning_punk_delivered",
+      "min": 1,
+      "max": 1,
+      "regimes": [
+        "large_win"
+      ]
+    },
+    {
+      "id": "O5-refunds",
+      "text": "Outbid principal repaid or withdrawn in the large return scenario",
+      "metric": "facts.return_refunds_wei",
+      "min": 81000000000000000000,
+      "max": 81000000000000000000,
+      "regimes": [
+        "large_win"
+      ]
+    },
+    {
+      "id": "O5-adapter",
+      "text": "Adapter receives 65% of the 30 ETH cost",
+      "metric": "facts.return_to_adapter_wei",
+      "min": 19500000000000000000,
+      "max": 19500000000000000000,
+      "regimes": [
+        "large_win"
+      ]
+    },
+    {
+      "id": "O5-burner",
+      "text": "Burner receives 25% of the 30 ETH cost",
+      "metric": "facts.return_to_burner_wei",
+      "min": 7500000000000000000,
+      "max": 7500000000000000000,
+      "regimes": [
+        "large_win"
+      ]
+    },
+    {
+      "id": "O5-vault-burn",
+      "text": "VaultBurnPool receives 10% of cost plus residual premium from the 100 ETH hammer",
+      "metric": "facts.return_to_vault_burn_wei",
+      "min": 69500000000000000000,
+      "max": 69500000000000000000,
+      "regimes": [
+        "large_win"
+      ]
+    },
+    {
+      "id": "O5-referrer",
+      "text": "Referrer receives 5% of 70 ETH premium",
+      "metric": "facts.return_to_referrer_wei",
+      "min": 3500000000000000000,
+      "max": 3500000000000000000,
+      "regimes": [
+        "large_win"
+      ]
+    },
+    {
+      "id": "O5-settler",
+      "text": "Return settlement tip from auction proceeds",
+      "metric": "facts.settler_tip_wei",
+      "min": 0,
+      "max": 0,
+      "regimes": [
+        "large_win"
+      ]
+    },
+    {
+      "id": "O6-punk",
+      "text": "Vaulted Punks after a silent settlement",
+      "metric": "facts.silent_vaulted_punks",
+      "min": 1,
+      "max": 1,
+      "regimes": [
+        "silent_settlement"
+      ]
+    },
+    {
+      "id": "O6-trait",
+      "text": "Traits collected after a silent settlement",
+      "metric": "facts.silent_collected_traits",
+      "min": 1,
+      "max": 1,
+      "regimes": [
+        "silent_settlement"
+      ]
+    },
+    {
+      "id": "O6-eth-release",
+      "text": "Burner inventory after a valid silence releases the 69.5 ETH reserve",
+      "metric": "facts.silent_burner_balance_wei",
+      "min": 77000000000000000000,
+      "max": 77000000000000000000,
+      "regimes": [
+        "silent_settlement"
+      ]
+    },
+    {
+      "id": "O6-eth-retained",
+      "text": "VaultBurnPool ETH after its successful release",
+      "metric": "facts.silent_vault_burn_balance_wei",
+      "min": 0,
+      "max": 0,
+      "regimes": [
+        "silent_settlement"
+      ]
+    },
+    {
+      "id": "O7-kickoff",
+      "text": "Traits required for Title kickoff",
+      "metric": "facts.title_kickoff_traits",
+      "min": 22,
+      "max": 22,
+      "regimes": [
+        "quiet",
+        "gas_spike"
+      ]
+    },
+    {
+      "id": "O7-title",
+      "text": "Title delivered to the winning bidder",
+      "metric": "facts.title_winner_received",
+      "min": 1,
+      "max": 1,
+      "regimes": [
+        "title"
+      ]
+    },
+    {
+      "id": "O7-treasury",
+      "text": "Treasury paid the full 10 ETH Title hammer",
+      "metric": "facts.title_treasury_paid_wei",
+      "min": 10000000000000000000,
+      "max": 10000000000000000000,
+      "regimes": [
+        "title"
+      ]
+    },
+    {
+      "id": "O7-refund",
+      "text": "Full outbid principal returned to first Title bidder",
+      "metric": "facts.title_refunded_wei",
+      "min": 8000000000000000000,
+      "max": 8000000000000000000,
+      "regimes": [
+        "title"
+      ]
+    },
+    {
+      "id": "O8-lp",
+      "text": "Configured canonical pool LP fee in parts per million of core input",
+      "metric": "facts.lp_fee_ppm",
+      "min": 5000,
+      "max": 5000,
+      "regimes": [
+        "quiet",
+        "gas_spike"
+      ]
+    },
+    {
+      "id": "O8-normal-tax",
+      "text": "Operating tax before completion per 10,000 units of taxable 111",
+      "metric": "facts.venue_tax_bps",
+      "min": 1500,
+      "max": 1500,
+      "regimes": [
+        "quiet",
+        "gas_spike"
+      ]
+    },
+    {
+      "id": "O8-tax-ceiling",
+      "text": "Deployed maximum per 10,000 units of taxable 111",
+      "metric": "facts.venue_tax_max_bps",
+      "min": 2000,
+      "max": 2000,
+      "regimes": [
+        "quiet",
+        "gas_spike"
+      ]
+    },
+    {
+      "id": "O8-max-tax",
+      "text": "Tax when set to the configured maximum",
+      "metric": "facts.maximum_tax_bps",
+      "min": 2000,
+      "max": 2000,
+      "regimes": [
+        "maximum"
+      ]
+    },
+    {
+      "id": "O8-wind-down",
+      "text": "Covered-outflow tax after completion and authorized rate change",
+      "metric": "facts.venue_tax_wind_down_bps",
+      "min": 0,
+      "max": 0,
+      "regimes": [
+        "wind_down"
+      ]
+    },
+    {
+      "id": "O9-budget",
+      "text": "Treasury subsidy in any rolling 24 hours",
+      "metric": "facts.keeper_max_rolling_24h_subsidy_wei",
+      "max": 100000000000000000,
+      "regimes": [
+        "keeper_operations"
+      ]
+    },
+    {
+      "id": "O9-gas",
+      "text": "Effective gas ceiling for covered keeper attempts",
+      "metric": "facts.keeper_max_effective_gas_wei",
+      "max": 30000000000,
+      "regimes": [
+        "keeper_operations"
+      ]
+    },
+    {
+      "id": "O9-coverage",
+      "text": "Due actions without a timely attempt while gas and dependencies allowed it and budget remained",
+      "metric": "facts.keeper_due_eligible_actions_not_attempted_in_24h",
+      "min": 0,
+      "max": 0,
+      "regimes": [
+        "keeper_operations"
+      ]
+    },
+    {
+      "id": "O9-wind-down-restarts",
+      "text": "Treasury-subsidized no-bid restarts after completion",
+      "metric": "facts.keeper_subsidized_empty_restarts_after_completion",
+      "min": 0,
+      "max": 0,
+      "regimes": [
+        "keeper_operations"
+      ]
+    },
+    {
+      "id": "O10-no-demand",
+      "text": "New bids, contributions and acquisitions in zero-demand window",
+      "metric": "facts.zero_demand_activity",
+      "min": 0,
+      "max": 0,
+      "regimes": [
+        "zero_demand"
+      ]
+    },
+    {
+      "id": "O10-complete",
+      "text": "Traits at protocol wind-down",
+      "metric": "facts.collected_traits",
+      "min": 111,
+      "max": 111,
+      "regimes": [
+        "wind_down"
+      ]
+    },
+    {
+      "id": "O10-vaulted",
+      "text": "Punks remaining permanently vaulted at completion",
+      "metric": "facts.wind_down_vaulted_punks",
+      "min": 111,
+      "max": 111,
+      "regimes": [
+        "wind_down"
+      ]
+    },
+    {
+      "id": "O10-residual",
+      "text": "Patron ETH retained in the 111-acquisition scenario after 1 ETH post-completion inflow",
+      "metric": "facts.wind_down_retained_patron_wei",
+      "min": 19900000000000000000,
+      "max": 19900000000000000000,
+      "regimes": [
+        "wind_down"
+      ]
+    },
+    {
+      "id": "O3-contribution-referrer",
+      "text": "Named referrer is paid 5 ETH on the 100 ETH contribution",
+      "metric": "facts.contribution_referrer_paid_wei",
+      "regimes": [
+        "contribution"
+      ],
+      "min": 5000000000000000000,
+      "max": 5000000000000000000
+    },
+    {
+      "id": "O3-contribution-bid",
+      "text": "Adapter retains 95 ETH from the 100 ETH contribution",
+      "metric": "facts.contribution_adapter_credit_wei",
+      "regimes": [
+        "contribution"
+      ],
+      "min": 95000000000000000000,
+      "max": 95000000000000000000
+    },
+    {
+      "id": "O6-buyback-positive",
+      "text": "Token supply falls after a successful real buyback",
+      "metric": "facts.burn_supply_decrease_wei",
+      "regimes": [
+        "burn_step"
+      ],
+      "min": 1
+    },
+    {
+      "id": "O6-buyback-exact",
+      "text": "Supply decrease matches burner counter",
+      "metric": "facts.burn_supply_error_wei",
+      "regimes": [
+        "burn_step"
+      ],
+      "min": 0,
+      "max": 0
+    },
+    {
+      "id": "O6-buyback-tip",
+      "text": "Tip on a 1 ETH burner funding slice, prorated to the fill",
+      "metric": "facts.burn_step_reward_wei",
+      "regimes": [
+        "burn_step"
+      ],
+      "max": 5000000000000000
+    },
+    {
+      "id": "O1-trade-output",
+      "text": "Canonical 1 ETH buy output verified against the pinned V4 quote",
+      "metric": "facts.trade_token_out_wei",
+      "regimes": [
+        "canonical_trade"
+      ],
+      "min": 18564821908292304487785902,
+      "max": 18564821908292304487785902
+    },
+    {
+      "id": "O8-lp-realized",
+      "text": "Locked paired ETH fees realized through the live locker",
+      "metric": "facts.lp_paired_gross_wei",
+      "regimes": [
+        "lp_paired"
+      ],
+      "min": 4699999999999999,
+      "max": 4699999999999999
+    },
+    {
+      "id": "O8-lp-collect-reward",
+      "text": "Keeper payment on collection at the live reward setting",
+      "metric": "facts.lp_paired_collect_reward_wei",
+      "regimes": [
+        "lp_paired"
+      ],
+      "min": 0,
+      "max": 0
+    },
+    {
+      "id": "O8-lp-flush-reward",
+      "text": "Paired-fee flush keeper payment in wei",
+      "metric": "facts.lp_paired_flush_reward_wei",
+      "regimes": [
+        "lp_paired"
+      ],
+      "min": 0,
+      "max": 10000000000000000
+    },
+    {
+      "id": "O8-lp-flush-remaining",
+      "text": "Paired-fee credit awaiting delivery after flush",
+      "metric": "facts.lp_paired_remaining_credit_wei",
+      "regimes": [
+        "lp_paired"
+      ],
+      "min": 0,
+      "max": 0
+    },
+    {
+      "id": "O8-lp-flush-reconcile",
+      "text": "Difference between paired ETH flushed and net bid credit plus reward",
+      "metric": "facts.lp_paired_accounting_error_wei",
+      "regimes": [
+        "lp_paired"
+      ],
+      "min": 0,
+      "max": 0
+    },
+    {
+      "id": "O8-lp-flush-to-bid",
+      "text": "Net paired ETH delivered to the live bid adapter after the 1 ETH canonical trade",
+      "metric": "facts.lp_paired_to_bid_wei",
+      "min": 4676500000000000,
+      "max": 4676500000000000,
+      "regimes": [
+        "lp_paired"
+      ]
+    }
+  ],
+  "known_threshold_exception": {
+    "expected_wei": 7500000000000000000,
+    "actual_wei": 30000000000000000000,
+    "reason": "The public acquisition was the newest row at synchronization, so the adapter skipped the preceding exclusive acquisition and kept the opening threshold."
+  },
+  "explained": [
+    {
+      "metric": "buckets.Patron",
+      "reason": "Funds dedicated to the live bid can persist at completion. Before completion the amount needed to finish acquisitions is unknown."
+    },
+    {
+      "metric": "buckets.vault burn pool",
+      "reason": "Accrued ETH and 111 wait for a valid silent settlement. A hold without that trigger is expected."
+    }
+  ],
+  "addresses_sha256": "a5bbd53c747d4a22aa11ef24ca2280adf12ad2b917774cb429e94d493ce65112",
+  "approval": {
+    "outcomes_sha256": "14e51fcd870cbcdd87845f394a0b8704cf55674f897197b44bec59cd83f0c7a1",
+    "date": "2026-12-07",
+    "signature": "-----BEGIN SSH SIGNATURE-----\nU1NIU0lHAAAAAQAAADMAAAALc3NoLWVkMjU1MTkAAAAgT10UwBigHu/hL3vKFUPPNoDIN6\n6Wsrnx17avHqp4qC8AAAAKYXNzZXQtZmxvdwAAAAAAAAAGc2hhNTEyAAAAUwAAAAtzc2gt\nZWQyNTUxOQAAAEDIq+mxW0ByqiGiq6BmVtMsF+1gipTAVRstmzansub5yrFYvS4vriC4pM\n2bn/djRP7EYPbqe4fzfaI3eGYSAUkD\n-----END SSH SIGNATURE-----"
+  }
+}

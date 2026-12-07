@@ -68,3 +68,6 @@ indexer/generated/
 
 # netlify (local site link state)
 .netlify/
+
+# Python cache from the economic gate runner
+scripts/__pycache__/

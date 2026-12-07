@@ -1,0 +1,194 @@
+{
+  "addresses_file": "contracts/deployments.mainnet.json",
+  "chain_id": 1,
+  "live_regimes": [
+    "quiet",
+    "live",
+    "live_settings",
+    "wind_down"
+  ],
+  "derived": {
+    "controller": {
+      "contract": "protocolFeePhaseAdapter",
+      "sig": "controller()(address)"
+    }
+  },
+  "metrics": {
+    "facts.collected_traits": {
+      "terms": [
+        {
+          "sign": 1,
+          "contract": "permanentCollection",
+          "sig": "collectedCount()(uint256)"
+        }
+      ],
+      "only_when_zero": {
+        "label": "uncollected trait mask",
+        "contract": "permanentCollection",
+        "sig": "uncollectedMask()(uint256)"
+      }
+    },
+    "facts.title_kickoff_traits": {
+      "terms": [
+        {
+          "sign": 1,
+          "contract": "titleAuction",
+          "sig": "KICKOFF_THRESHOLD()(uint256)"
+        }
+      ]
+    },
+    "facts.venue_tax_bps": {
+      "terms": [
+        {
+          "sign": 1,
+          "contract": "token",
+          "sig": "taxBps()(uint16)"
+        }
+      ],
+      "only_when_zero": {
+        "label": "collection is complete",
+        "contract": "permanentCollection",
+        "sig": "isComplete()(uint256)"
+      }
+    },
+    "facts.venue_tax_max_bps": {
+      "terms": [
+        {
+          "sign": 1,
+          "contract": "token",
+          "sig": "taxBpsMax()(uint16)"
+        }
+      ]
+    },
+    "facts.venue_tax_wind_down_bps": {
+      "terms": [
+        {
+          "sign": 1,
+          "contract": "token",
+          "sig": "taxBps()(uint16)"
+        }
+      ],
+      "only_when_zero": {
+        "label": "traits still uncollected",
+        "contract": "permanentCollection",
+        "sig": "uncollectedMask()(uint256)"
+      }
+    },
+    "facts.adapter_max_sweep_wei": {
+      "terms": [
+        {
+          "sign": 1,
+          "contract": "liveBidAdapter",
+          "sig": "maxSweepWei()(uint256)"
+        }
+      ]
+    },
+    "facts.adapter_min_blocks": {
+      "terms": [
+        {
+          "sign": 1,
+          "contract": "liveBidAdapter",
+          "sig": "minBlocksBetweenSweeps()(uint256)"
+        }
+      ]
+    },
+    "facts.controller_treasury_bps": {
+      "terms": [
+        {
+          "sign": 1,
+          "contract": "controller",
+          "sig": "treasuryBps()(uint16)"
+        }
+      ]
+    },
+    "facts.controller_burn_bps": {
+      "terms": [
+        {
+          "sign": 1,
+          "contract": "controller",
+          "sig": "burnBps()(uint16)"
+        }
+      ]
+    },
+    "facts.finder_cap_bps": {
+      "terms": [
+        {
+          "sign": 1,
+          "contract": "patron",
+          "sig": "finderFeeCapBps()(uint256)"
+        }
+      ]
+    },
+    "facts.finder_cap_wei": {
+      "terms": [
+        {
+          "sign": 1,
+          "contract": "patron",
+          "sig": "finderFeeFixedCap()(uint256)"
+        }
+      ]
+    },
+    "facts.public_listing_min_bid_wei": {
+      "terms": [
+        {
+          "sign": 1,
+          "contract": "patron",
+          "sig": "MIN_BID_FOR_LISTING()(uint256)"
+        }
+      ]
+    },
+    "facts.activation_threshold_actual_wei": {
+      "terms": [
+        {
+          "sign": 1,
+          "contract": "liveBidAdapter",
+          "sig": "activationThreshold()(uint256)"
+        }
+      ]
+    },
+    "facts.activation_threshold_expected_wei": {
+      "not_observable": "Requires the latest qualifying exclusive sale from indexed or replayed acquisition events."
+    },
+    "facts.activation_threshold_error_wei": {
+      "not_observable": "Requires the latest qualifying exclusive sale and the observed synchronization."
+    }
+  },
+  "info": [
+    {
+      "label": "Patron accounted live bid",
+      "contract": "patron",
+      "sig": "bidBalance()(uint256)",
+      "unit": "eth"
+    },
+    {
+      "label": "Adapter ETH buffer",
+      "contract": "liveBidAdapter",
+      "sig": "bufferedEth()(uint256)",
+      "unit": "eth"
+    },
+    {
+      "label": "Adapter activation threshold",
+      "contract": "liveBidAdapter",
+      "sig": "activationThreshold()(uint256)",
+      "unit": "eth"
+    },
+    {
+      "label": "VaultBurnPool ETH awaiting silence",
+      "contract": "vaultBurnPool",
+      "sig": "balance()(uint256)",
+      "unit": "eth"
+    },
+    {
+      "label": "BuybackBurner ETH queued",
+      "contract": "buybackBurner",
+      "sig": "remainingEth()(uint256)",
+      "unit": "eth"
+    },
+    {
+      "label": "Collected traits",
+      "contract": "permanentCollection",
+      "sig": "collectedCount()(uint256)",
+      "unit": "integer"
+    }
+  ]
+}

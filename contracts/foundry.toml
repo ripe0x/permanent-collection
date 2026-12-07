@@ -27,6 +27,7 @@ fs_permissions = [
   # rehearsal path above, and launches 2b against it.
   { access = "read", path = "./deployments.mainnet.json" },
   { access = "read-write", path = "./svg-out" },
+  { access = "read-write", path = "./asset-flow-receipts" },
 ]
 gas_limit = 9223372036854775807
 ffi = false
